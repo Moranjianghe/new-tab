@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 *.pem
 *.crx
+new-tab-firefox.zip
+.codex

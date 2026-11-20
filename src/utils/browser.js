@@ -33,15 +33,22 @@ const getCandidateUrls = (url) => {
   });
 };
 
-const isPrivilegedUrl = (url) => url.startsWith('chrome://') || url.startsWith('about:') || url.startsWith('moz-extension://');
+const isPrivilegedUrl = (url) => /^(chrome:|about:|moz-extension:)/i.test(url);
+const allowedProtocols = new Set(['http:', 'https:', 'ftp:', 'mailto:', 'tel:', 'chrome:', 'about:', 'moz-extension:', 'chrome-extension:']);
 
-const openWithWindow = (url) => {
-  window.open(url, '_blank', 'noopener,noreferrer');
+export const bookmarkHref = (rawUrl) => {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return undefined;
+  const candidate = getCandidateUrls(rawUrl)[0];
+  try {
+    return allowedProtocols.has(new URL(candidate, window.location.href).protocol) ? candidate : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
-const sendOpenMessage = async (url) => {
+const sendOpenMessage = async (url, disposition) => {
   if (typeof browser !== 'undefined' && browser.runtime?.sendMessage) {
-    const response = await browser.runtime.sendMessage({ action: 'openUrl', url });
+    const response = await browser.runtime.sendMessage({ action: 'openUrl', url, disposition });
     if (response?.success === false) {
       throw new Error(response.error || 'Failed to open url');
     }
@@ -50,7 +57,7 @@ const sendOpenMessage = async (url) => {
 
   if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
     await new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage({ action: 'openUrl', url }, (response) => {
+      chrome.runtime.sendMessage({ action: 'openUrl', url, disposition }, (response) => {
         const error = chrome.runtime.lastError;
         if (error) {
           reject(new Error(error.message));
@@ -71,28 +78,20 @@ const sendOpenMessage = async (url) => {
   throw new Error('Extension runtime API is unavailable');
 };
 
-export const openBookmarkTarget = async (rawUrl) => {
-  if (typeof rawUrl !== 'string') return;
+export const openBookmarkTarget = async (event, rawUrl) => {
+  const href = bookmarkHref(rawUrl);
+  if (!href || !isPrivilegedUrl(href) || event.altKey || (event.button !== 0 && event.button !== 1)) return;
 
-  const candidates = getCandidateUrls(rawUrl);
-  if (candidates.length === 0) return;
+  event.preventDefault();
+  const newTab = event.button === 1 || event.ctrlKey || event.metaKey;
+  const disposition = newTab ? (event.shiftKey ? 'foreground-tab' : 'background-tab') : event.shiftKey ? 'window' : 'current';
 
-  if (!isPrivilegedUrl(candidates[0])) {
-    openWithWindow(candidates[0]);
-    return;
-  }
-
-  for (const candidate of candidates) {
+  for (const candidate of getCandidateUrls(rawUrl)) {
     try {
-      await sendOpenMessage(candidate);
+      await sendOpenMessage(candidate, disposition);
       return;
     } catch (error) {
       console.warn('Failed to open privileged URL candidate:', candidate, error);
     }
-  }
-
-  const fallback = candidates[candidates.length - 1];
-  if (fallback.startsWith('http://') || fallback.startsWith('https://')) {
-    openWithWindow(fallback);
   }
 };

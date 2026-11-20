@@ -18,9 +18,9 @@
       />
     </button>
 
-    <button v-else type="button" :class="rowClass" :title="item.name" @click="openUrl(item.url)">
+    <a v-else :href="bookmarkHref(item.url)" :class="rowClass" :title="item.name" @click="openUrl($event, item.url)" @auxclick="openUrl($event, item.url)">
       <span class="min-w-0 flex-1 truncate text-left text-[0.9rem]">{{ item.name }}</span>
-    </button>
+    </a>
 
     <div
       v-if="isFolder && item.isOpen"
@@ -43,7 +43,7 @@
 <script>
 import { computed } from 'vue';
 import { ChevronDown, ChevronRight } from 'lucide-vue-next';
-import { openBookmarkTarget } from '../utils/browser';
+import { bookmarkHref, openBookmarkTarget } from '../utils/browser';
 
 export default {
   name: 'FolderItem',
@@ -103,8 +103,9 @@ export default {
       this.item.isOpen = !this.item.isOpen;
       localStorage.setItem(`folder_${this.path}_state`, String(this.item.isOpen));
     },
-    openUrl(url) {
-      openBookmarkTarget(url);
+    bookmarkHref,
+    openUrl(event, url) {
+      openBookmarkTarget(event, url);
     },
   },
 };

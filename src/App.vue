@@ -275,7 +275,7 @@ export default {
 
       const template = engine.includes('%s') ? engine : `${engine}%s`;
       const url = template.replace('%s', encodeURIComponent(query));
-      window.open(url, '_blank', 'noopener,noreferrer');
+      window.location.assign(url);
     };
 
     const changeLocale = () => {

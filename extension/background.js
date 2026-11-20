@@ -1,7 +1,6 @@
 const chromeApi = typeof chrome !== 'undefined' ? chrome : null;
 const browserApi = typeof browser !== 'undefined' ? browser : null;
 const runtimeApi = chromeApi?.runtime || browserApi?.runtime;
-const tabsApi = chromeApi?.tabs || browserApi?.tabs;
 
 const isFirefoxApi = Boolean(runtimeApi?.getURL && runtimeApi.getURL('').startsWith('moz-extension://'));
 
@@ -40,31 +39,43 @@ runtimeApi.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
-  if (isFirefoxApi) {
-    const candidates = getFirefoxCandidateUrls(message.url);
-    const tryOpenCandidate = (index) => {
-      if (index >= candidates.length) {
-        return Promise.resolve({ success: false, error: 'All Firefox URL candidates failed to open' });
-      }
-
-      return tabsApi
-        .create({ url: candidates[index] })
-        .then(() => ({ success: true }))
-        .catch(() => tryOpenCandidate(index + 1));
-    };
-
-    return tryOpenCandidate(0);
-  }
-
-  tabsApi.create({ url: message.url }, () => {
-    const lastError = chromeApi?.runtime?.lastError;
-    if (lastError) {
-      sendResponse({ success: false, error: lastError.message });
-      return;
+  const disposition = message.disposition || 'current';
+  const openCandidate = (url) => {
+    if (disposition === 'current' && sender.tab?.id == null) {
+      return Promise.reject(new Error('Source tab is unavailable'));
     }
 
-    sendResponse({ success: true });
-  });
+    const api = isFirefoxApi && browserApi ? browserApi : chromeApi;
+    const target = disposition === 'window' ? api.windows : api.tabs;
+    const method = disposition === 'window' ? 'create' : disposition === 'current' ? 'update' : 'create';
+    const args = disposition === 'current'
+      ? [sender.tab.id, { url }]
+      : [{ url, ...(disposition === 'background-tab' ? { active: false } : {}) }];
 
+    if (isFirefoxApi && browserApi) return target[method](...args);
+    return new Promise((resolve, reject) => {
+      target[method](...args, (result) => {
+        const error = chromeApi.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve(result);
+      });
+    });
+  };
+
+  const candidates = isFirefoxApi ? getFirefoxCandidateUrls(message.url) : [message.url];
+  const tryOpenCandidate = async () => {
+    for (const candidate of candidates) {
+      try {
+        await openCandidate(candidate);
+        return { success: true };
+      } catch (error) {
+        if (candidate === candidates[candidates.length - 1]) return { success: false, error: error.message };
+      }
+    }
+    return { success: false, error: 'No URL candidates to open' };
+  };
+
+  if (isFirefoxApi && browserApi) return tryOpenCandidate();
+  tryOpenCandidate().then(sendResponse);
   return true;
 });

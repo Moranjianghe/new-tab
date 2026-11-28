@@ -34,6 +34,84 @@ const getFirefoxCandidateUrls = (rawUrl) => {
   });
 };
 
+const callChromeApi = (method, ...args) => new Promise((resolve, reject) => {
+  method(...args, (result) => {
+    const error = chromeApi.runtime.lastError;
+    if (error) reject(new Error(error.message));
+    else resolve(result);
+  });
+});
+
+const normalizeUrlForComparison = (url) => {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = '';
+    return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/$/, '') || '/'}${parsed.search}`.toLowerCase();
+  } catch {
+    return String(url || '').replace(/\/$/, '').toLowerCase();
+  }
+};
+
+const waitForTabLoad = async (tabId, expectedUrl) => {
+  const tabs = chromeApi.tabs;
+  const expected = normalizeUrlForComparison(expectedUrl);
+  let onUpdated;
+  let onRemoved;
+  let timeoutId;
+
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      tabs.onUpdated.removeListener(onUpdated);
+      tabs.onRemoved.removeListener(onRemoved);
+      clearTimeout(timeoutId);
+    };
+    const fail = (error) => {
+      cleanup();
+      reject(error);
+    };
+    const checkLoadedTab = (tab) => {
+      if (tab.status !== 'complete') return;
+      if (normalizeUrlForComparison(tab.url || tab.pendingUrl) !== expected) {
+        fail(new Error(`New tab did not load the requested URL: ${tab.url || tab.pendingUrl || 'unknown URL'}`));
+        return;
+      }
+      cleanup();
+      resolve(tab);
+    };
+
+    onUpdated = (updatedTabId, changeInfo) => {
+      if (updatedTabId !== tabId || changeInfo.status !== 'complete') return;
+      callChromeApi(tabs.get.bind(tabs), tabId).then(checkLoadedTab, fail);
+    };
+    onRemoved = (removedTabId) => {
+      if (removedTabId === tabId) fail(new Error('New tab closed before it finished loading'));
+    };
+    tabs.onUpdated.addListener(onUpdated);
+    tabs.onRemoved.addListener(onRemoved);
+    timeoutId = setTimeout(() => fail(new Error('Timed out waiting for the new tab to load')), 30000);
+
+    // Check after subscribing so a fast load cannot be missed.
+    callChromeApi(tabs.get.bind(tabs), tabId).then(checkLoadedTab, fail);
+  });
+};
+
+const replaceCurrentTabAfterLoad = async (sourceTabId, url) => {
+  const createdTab = await callChromeApi(chromeApi.tabs.create.bind(chromeApi.tabs), {
+    url,
+    active: true,
+  });
+  if (createdTab?.id == null) throw new Error('Browser did not return the new tab ID');
+
+  try {
+    await waitForTabLoad(createdTab.id, url);
+  } catch (error) {
+    await callChromeApi(chromeApi.tabs.remove.bind(chromeApi.tabs), createdTab.id).catch(() => {});
+    throw error;
+  }
+
+  await callChromeApi(chromeApi.tabs.remove.bind(chromeApi.tabs), sourceTabId);
+};
+
 runtimeApi.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.action !== 'openUrl' || typeof message.url !== 'string') {
     return false;
@@ -43,6 +121,10 @@ runtimeApi.onMessage.addListener((message, sender, sendResponse) => {
   const openCandidate = (url) => {
     if (disposition === 'current' && sender.tab?.id == null) {
       return Promise.reject(new Error('Source tab is unavailable'));
+    }
+
+    if (disposition === 'current' && !isFirefoxApi) {
+      return replaceCurrentTabAfterLoad(sender.tab.id, url);
     }
 
     const api = isFirefoxApi && browserApi ? browserApi : chromeApi;

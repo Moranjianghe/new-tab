@@ -5,8 +5,32 @@ export default {
   },
   search: {
     button: '搜尋',
-    placeholder: '搜尋網路或輸入網址',
+    placeholder: '輸入搜尋字詞',
+    ai: 'AI 模式',
+    images: '圖片',
+    clear: '清除搜尋字詞',
     engineLabel: '搜尋引擎',
+  },
+  voice: {
+    start: '語音搜尋',
+    stop: '停止語音搜尋',
+    listening: '正在聆聽…',
+    unavailable: '目前無法使用語音搜尋，請使用系統聽寫或鍵盤輸入。',
+    denied: '麥克風存取遭拒，請檢查瀏覽器權限。',
+    failed: '無法辨識語音，請再試一次。',
+  },
+  lens: {
+    button: '以圖搜尋',
+    title: '使用 Google 智慧鏡頭搜尋圖片',
+    remove: '移除圖片',
+    drop: '將圖片拖曳到這裡，或',
+    choose: '選擇檔案',
+    or: '或',
+    link: '貼上圖片連結',
+    close: '關閉',
+    invalidFile: '請新增一張不超過 20 MB 的支援格式圖片。',
+    invalidLink: '請輸入有效的 HTTP 或 HTTPS 圖片連結。',
+    notice: '搜尋時會將圖片傳送至 Google 智慧鏡頭。',
   },
   favorites: {
     title: '捷徑',
@@ -15,6 +39,7 @@ export default {
   settings: {
     button: '自訂',
     configUrl: '設定來源',
+    configError: '無法載入設定，請檢查網址和 YAML 格式。',
     language: '語言',
     locales: {
       zhCN: '简体中文',

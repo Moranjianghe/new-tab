@@ -5,8 +5,32 @@ export default {
   },
   search: {
     button: '搜索',
-    placeholder: '搜索网络或输入网址',
+    placeholder: '输入搜索词',
+    ai: 'AI 模式',
+    images: '图片',
+    clear: '清空搜索词',
     engineLabel: '搜索引擎',
+  },
+  voice: {
+    start: '按语音搜索',
+    stop: '停止语音搜索',
+    listening: '正在聆听…',
+    unavailable: '当前无法使用语音搜索，请使用系统听写或键盘输入。',
+    denied: '麦克风访问被拒绝，请检查浏览器权限。',
+    failed: '未能识别语音，请再试一次。',
+  },
+  lens: {
+    button: '按图搜索',
+    title: '使用 Google 智能镜头搜索图片',
+    remove: '移除图片',
+    drop: '将图片拖到这里，或',
+    choose: '选择文件',
+    or: '或',
+    link: '粘贴图片链接',
+    close: '关闭',
+    invalidFile: '请添加一张不超过 20 MB 的受支持图片。',
+    invalidLink: '请输入有效的 HTTP 或 HTTPS 图片链接。',
+    notice: '搜索时将图片发送至 Google 智能镜头。',
   },
   favorites: {
     title: '快捷方式',
@@ -15,6 +39,7 @@ export default {
   settings: {
     button: '自定义',
     configUrl: '配置地址',
+    configError: '无法加载配置，请检查地址和 YAML 格式。',
     language: '语言',
     locales: {
       zhCN: '简体中文',

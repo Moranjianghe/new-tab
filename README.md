@@ -10,6 +10,8 @@ A customizable new-tab page extension for Chromium and Firefox.
 ## Features
 
 - Multiple search engines support (Google, Bing, DuckDuckGo, etc.)
+- A pure black background in system dark mode, including the Firefox history and bookmarks pages
+- Google AI Mode, voice search, Google Lens, Gmail, and Images when a supported Google search URL is selected
 - Customizable favorite websites and folder groups
 - Configurable via YAML file
 - Cross-browser internal URL compatibility (keep `chrome://` format in config)
@@ -22,7 +24,7 @@ A customizable new-tab page extension for Chromium and Firefox.
 
 The extension uses a YAML configuration file to manage search engines and favorite sites.
 
-Example:
+Use HTTP or HTTPS search templates with `%s` where the encoded query should go. Without a placeholder, the query is appended to the template. The first engine is the default for each new tab. Refreshing the configuration preserves the current selection if its URL is still listed.
 
 ```yaml
 searchEngines:
@@ -37,6 +39,14 @@ favoriteSites:
   - name: "YouTube"
     url: "https://www.youtube.com"
 ```
+
+## Google search
+
+The Google layout matches the HTTPS `/search` endpoint on the [supported domains](src/utils/search.js), regardless of the display name. The [Google wordmark](https://commons.wikimedia.org/wiki/File:Google_2026_logo.svg) and toolbar icons are bundled locally. The engine picker stays on the left inside the search bar.
+
+- Press Enter for a regular search. AI Mode sends the query to Google with `udm=50` or opens [Google AI Mode](https://www.google.com/ai) if the query is empty.
+- The Lens button accepts an image URL or one image up to 20 MiB. Drag an image into the search bar or paste one with Ctrl+V (Cmd+V on macOS). The preview stays local until you submit it to [Google Lens](https://support.google.com/websearch/answer/1325808).
+- The microphone starts a single voice search in browsers that support speech recognition. The browser may send audio to its recognition service. With an image attached, dictation fills the input and waits for you to submit.
 
 ## Firefox Compatibility Notes
 
@@ -55,6 +65,9 @@ npm install
 
 # Run dev server
 npm run dev
+
+# Test search URLs and Google detection
+npm test
 
 # Build web app
 npm run build

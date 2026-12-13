@@ -5,8 +5,32 @@ export default {
   },
   search: {
     button: 'Search',
-    placeholder: 'Search the web or type a URL',
+    placeholder: 'Search the web',
+    ai: 'AI Mode',
+    images: 'Images',
+    clear: 'Clear search',
     engineLabel: 'Search engine',
+  },
+  voice: {
+    start: 'Search by voice',
+    stop: 'Stop voice search',
+    listening: 'Listening…',
+    unavailable: 'Voice search is unavailable. Use system dictation or type your search.',
+    denied: 'Microphone access denied. Check your browser permissions.',
+    failed: 'Could not recognize speech. Please try again.',
+  },
+  lens: {
+    button: 'Search by image',
+    title: 'Search any image with Google Lens',
+    remove: 'Remove image',
+    drop: 'Drag an image here or',
+    choose: 'choose a file',
+    or: 'or',
+    link: 'Paste image link',
+    close: 'Close',
+    invalidFile: 'Choose one supported image up to 20 MB.',
+    invalidLink: 'Enter a valid HTTP or HTTPS image link.',
+    notice: 'Searching will send this image to Google Lens.',
   },
   favorites: {
     title: 'Shortcuts',
@@ -15,6 +39,7 @@ export default {
   settings: {
     button: 'Customize',
     configUrl: 'Config URL',
+    configError: 'Could not load the configuration. Check the URL and YAML format.',
     language: 'Language',
     locales: {
       zhCN: '简体中文',
